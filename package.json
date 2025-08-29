@@ -10,6 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@carbon/icons-react": "^11.66.0",
+    "@carbon/react": "^1.90.0",
     "@tailwindcss/vite": "^4.1.12",
     "ag-grid-react": "^34.1.1",
     "axios": "^1.11.0",
