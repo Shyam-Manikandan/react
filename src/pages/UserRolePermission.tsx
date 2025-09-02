@@ -1,39 +1,118 @@
 import { AgGridReact } from "ag-grid-react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { userRolePermissionData } from "../Data/Datastore";
+import MultiSelectDropdown from "../Components/MultipleDropDown";
+
+const roles = [
+  { label: "Master Admin", value: 1 },
+  { label: "Security Admin", value: 8 },
+  { label: "Manager", value: 62 },
+  { label: "Loan officer", value: 22 },
+];
+
+const Status=["Active","Pending","InActive"]
 
 export default function UserRolePermissions() {
-  const refGrid = useRef<AgGridReact>(null);
+  const gridRef = useRef<AgGridReact>(null);
+
   const [userData, setUserData] = useState(userRolePermissionData);
+
   const colDef = useMemo(
     () => [
       {
-        field: "user",
-        headerName: "Users",
+        field: "userF",
+        headerName: "First Name",
       },
       {
-        field: "role",
-        headerName: "Role",
-        cellRenderer: (params: any) => <MultiSelectDropdown />,
-
-        editable: "true",
-        filter: "false",
+        field:"userL",
+        headerName:"Last Name",
       },
-    ],
-    []
-  );
+      {
+        field:"email",
+        headerName:"Email",
+      },
+      {
+        field:"status",
+        headerName:"Status",
+        cellRenderer: Dropdown,
+        cellEditor: "agRichSelectCellEditor",
+        cellEditorParams: {
+        values: Status,
+        cellRenderer: Dropdown,
+        filterList: true,
+        searchType: "match",
+        allowTyping: true,
+        valueListMaxHeight: 220,
+      },
+      },
+      {
+        field:"mobileNo",
+        headerName:"Mobile Number",
+      },
+      {
+    
+        headerName: "Role",
+        cellRenderer: (params: any) => {
+          const rowIndex = params.rowIndex;
+
+          return (
+            <MultiSelectDropdown
+              options={roles}
+              label="User Roles"
+              value={params.data.selectedRoles}
+              onChange={(newRoles:[]) => {
+                setUserData((prev) =>
+                  prev.map((row, idx) =>
+                    idx === rowIndex ? { ...row, selectedRoles: newRoles } : row
+                  )
+                );
+              }}
+              name=""
+            />
+          );
+        },
+        editable: false,
+        filter: false,
+      },
+
+    ],[]);
 
   const defaultColDef = useMemo(
     () => ({
-      editable: "true",
-      filter: "false",
+      editable: true,
+      filter: true,
     }),
     []
   );
 
+  useEffect(() => {
+    const handleResize = () => {
+      if (gridRef.current) {
+        gridRef.current.api.sizeColumnsToFit();
+      }
+    };
+
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, [userData]);
+
+  useEffect(() => {
+    const updated = userData.map((row) => {
+      const permissionBitwise = row.selectedRoles?.reduce(
+        (acc: number, bitwise: number) => acc + bitwise, 0);
+      return { ...row, permissionBitwise };
+    });
+    setUserData(updated);
+  }, [userData.map((r) => r.selectedRoles).toString()]); 
+
+  const handleAddRow = () => {
+    const newRow = { userF: "", userL: "", email: "", status: "", mobileNo: "", selectedRoles: [], permissionBitwise: 0 };
+    setUserData((prev) => [newRow, ...prev]);};
+
   return (
-    <div className=" h-screen p-10">
+    <div className="h-screen p-10">
       <AgGridReact
+        ref={gridRef}
         defaultColDef={defaultColDef}
         columnDefs={colDef}
         rowData={userData}
@@ -43,49 +122,32 @@ export default function UserRolePermissions() {
           columnLimits: [{ colId: "id", minWidth: 10 }],
         }}
         pagination={true}
-        paginationAutoPageSize={true}
         paginationPageSizeSelector={true}
+        paginationAutoPageSize={true}
       />
+
+      <button
+        onClick={handleAddRow}
+        className="px-4 py-2 rounded shadow bg-blue-600 text-white mt-4"
+      >
+        Add row
+      </button>
     </div>
   );
 }
 
-// function dropDown() {
-//     return(
-//       <select name="User Role" id="role">
-//         <option value={"Admin"}></option>
-//         <option value={""}></option>
-//         <option value={""}></option>
-//         <option value={""}></option>
-//         <option value={""}></option>
-
-//       </select>
-//     );
-// }
-
-export function MultiSelectDropdown({ options = [], formFieldName = "items" }) {
+const Dropdown = (props) => {
   return (
-    <label className="relative inline-block">
-      <input type="checkbox" className="hidden peer" />
-      <div className="cursor-pointer flex items-center after:content-['▼'] peer-checked:after:-rotate-180 after:transition-transform">
-        Select items
+    props.value != null && (
+      <div style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+        <span
+          style={{
+            borderLeft: "10px solid " + props.value,
+            paddingRight: "5px",
+          }}
+        ></span>
+        {props.value}
       </div>
-      <div className="absolute mt-1 bg-white border rounded shadow-lg p-2 opacity-0 pointer-events-none transition-opacity peer-checked:opacity-100 peer-checked:pointer-events-auto">
-        {options.map((option) => (
-          <label
-            key={option.value}
-            className="flex items-center space-x-2 mb-1"
-          >
-            <input
-              type="checkbox"
-              name={formFieldName}
-              value={option.value}
-              className="form-checkbox"
-            />
-            <span>{option.label}</span>
-          </label>
-        ))}
-      </div>
-    </label>
+    )
   );
-}
+};

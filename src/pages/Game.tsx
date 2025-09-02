@@ -33,7 +33,7 @@ export default function Game() {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    setGuess(ref.current);
+    // setGuess(ref.current);
     console.log("Guess submitted:", guess);
     console.log(currSong?.l2);
 
