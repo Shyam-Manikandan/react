@@ -1,4 +1,5 @@
 import { AgGridReact } from "ag-grid-react";
+import {SelectEditorModule} from "ag-grid-community";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { userRolePermissionData } from "../Data/Datastore";
 import MultiSelectDropdown from "../Components/MultipleDropDown";
@@ -35,14 +36,9 @@ export default function UserRolePermissions() {
         field:"status",
         headerName:"Status",
         cellRenderer: Dropdown,
-        cellEditor: "agRichSelectCellEditor",
-        cellEditorParams: {
+        cellEditor: "agSelectCellEditor",
+      cellEditorParams: {
         values: Status,
-        cellRenderer: Dropdown,
-        filterList: true,
-        searchType: "match",
-        allowTyping: true,
-        valueListMaxHeight: 220,
       },
       },
       {
@@ -50,7 +46,7 @@ export default function UserRolePermissions() {
         headerName:"Mobile Number",
       },
       {
-    
+        field:"selectedRoles",
         headerName: "Role",
         cellRenderer: (params: any) => {
           const rowIndex = params.rowIndex;
@@ -60,20 +56,23 @@ export default function UserRolePermissions() {
               options={roles}
               label="User Roles"
               value={params.data.selectedRoles}
-              onChange={(newRoles:[]) => {
-                setUserData((prev) =>
-                  prev.map((row, idx) =>
-                    idx === rowIndex ? { ...row, selectedRoles: newRoles } : row
-                  )
-                );
-              }}
-              name=""
+              // onChange={(newRoles:[]) => {
+              //   setUserData((prev) =>
+              //     prev.map((row, idx) =>
+              //       idx === rowIndex ? { ...row, selectedRoles: newRoles } : row
+              //     )
+              //   );
+              // }}
+              onChange={()=>{}}
+              name="Roles"
             />
           );
         },
+        
         editable: false,
         filter: false,
       },
+      
 
     ],[]);
 

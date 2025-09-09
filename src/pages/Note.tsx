@@ -1,63 +1,161 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import axios from "axios";
+import { noteBook } from "../Data/NoteBookData";
+
+type NoteBook ={
+  id:number,
+  title:string,
+  content:string,
+}
+
 
 export default function Note(){
 
-    const [notes , setNotes]=useState({
-        1:{
-            title:"quick notes",
-            content:"This is quick note you can add note in this notes" },
+    const [notes , setNotes]=useState<NoteBook[]>([]);
+    
+    const url="http://localhost:5142/api/NoteBook";
+    
+    const fetchNotes= async()=>{
+      try {
+        const response =await axios.get(url);
+        setNotes(response.data);
+        console.log("data",response);
+        
+      } catch (error) {
+        setNotes(noteBook)
+        console.log(error);
+      }
+     }
+    
+    useEffect(()=>{
+     fetchNotes();
+    },[])
 
-         2:{title:"sample notes",
-            content:"This is sample note you can add note in this notes" },
-        });
-    const [displaynote,setDisplayNote]=useState()
-    const[currNotes,setCurrNotes]=useState();
+    const [newNoteData,setNewNoteData]=useState({
+            id: 0 , 
+            title: "" , 
+            content : "",
+    })
 
 
-    function handleAddNote(e){
-        e.preventDefault();
-        const noteId = Object.keys(notes).length+1;
-        const newNote = { 
-            title: `title${noteId}` , 
-            content : e.target.value
+    function handleAddNote(){
+  
+        if (newNoteData.title==""){
+             const d = confirm("You didn't add a title. default title will be added as the title, Are you sure?");
+            if(!d){
+                return null
+            }
         }
 
-        setNotes((prev)=>({...prev,[noteId]:newNote}))
+
+
+      const noteTitle =  notes.find((note)=>note.title ==newNoteData.title);
+      
+      if(noteTitle){
+         const d = confirm("You can't add a exisiting title. default title will be added as the title, Are you sure?");
+            if(!d){
+                return null
+            }   
+      }
+
+       const noteId = notes.length+1;
+       const addNote = {
+            id: noteId , 
+            title: newNoteData.title || `title ${noteId}` , 
+            content : newNoteData.content,
+        }
+
+         const postNotes = async ()=>{
+          await axios.post(url,addNote)
+          .then(response=>{
+            console.log("note added",response.data);
+            fetchNotes();
+          })
+          .catch(error=>{
+            console.log("error",error);
+          })
+      }
+      postNotes();
+
+        // setNotes((prev)=>([...prev,addNote]));
+        setNewNoteData({
+             id: 0 , 
+            title: "" , 
+            content : "",
+        });
+
+    }
+
+    function handleLoadNote(noteId){
+        if(newNoteData.content){
+            const d = confirm("The Unsaved works will be lost , Are you sure?");
+            if(!d){
+                return null
+            }
+        }
+        const displaynote = notes.find((note)=>note.id == noteId);
+        if(displaynote) { 
+          return setNewNoteData((perv)=>({...perv,title:displaynote.title,content:displaynote.content}))
+        
+        };
     }
 
     return(
-    <div className="h-screen p-3 bg-black text-white">
-        <h1>Note-Book</h1>
-        <div className="flex space-x-2 h-[80%] bg-gray-800 shadow rounded-xl ">
-            <div className="w-1/3 border-r-2 "> 
-                <h2 className="text-center text-xl">Notes</h2>
-                <ul>
-                   {Object.entries(notes).map(([id,note])=>(
-                        <span key={id}>
-                        <h3 className="px-3 py-1">{note.title}</h3>
-                        </span>
-                   ))}
-                </ul>
-            </div>
-            <div className="w-2/3 ">
-            <span className="flex justify-between p-2">
-                <h2 className="text-xl">Text-editor</h2>
-                <button className="Add-btn" onClick={handleAddNote}>
-                    Add-Notes
-                </button>
-                </span>
-                <form >
-                    <textarea 
-                    value={currNotes}
-                    placeholder="write your notes"
-                    onChange={()=>{}}
-                    className="bg-slate-900 w-full"
-                    />
-                </form>
-            </div>
-
-        </div>
+    <div className="h-screen p-6 bg-black text-gray-200 font-sans">
+  <h1 className="text-3xl  mb-4">Note-Book</h1>
+  <div className="flex space-x-4 h-[max(85%,400px)] bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
+    
+    {/* Sidebar */}
+    <div className="w-1/3 border-r border-gray-700 flex-none flex flex-col">
+      <h2 className="text-center text-lg font-semibold py-3 border-b border-gray-700">
+        Notes
+      </h2>
+      <ul className="flex-1 overflow-y-auto">
+        {notes.map((note) => (
+          <li key={note.id}>
+            <button
+              onClick={() => handleLoadNote(note.id)}
+              className="w-full text-left px-4 py-2 hover:bg-gray-800 rounded-lg transition-colors"
+            >
+              {note.title}
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
+
+    {/* Editor */}
+    <div className="flex-1 p-4 flex flex-col">
+      <div className="flex flex-warp justify-between items-center mb-3">
+        <input
+          type="text"
+          value={newNoteData.title}
+          onChange={(e) =>
+            setNewNoteData((prev) => ({ ...prev, title: e.target.value }))
+          }
+          className="flex-1 bg-transparent border-b border-gray-600 focus:border-blue-500 outline-none text-xl font-semibold placeholder-gray-500"
+          placeholder="Note title..."
+        />
+        <button
+          onClick={handleAddNote}
+          className="ml-3 bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded-lg shadow text-sm font-medium transition-colors"
+        >
+          Save
+        </button>
+      </div>
+
+      <form className="flex-1">
+        <textarea
+          value={newNoteData.content}
+          placeholder="Write your notes..."
+          onChange={(e) => setNewNoteData((perv)=>({...perv,content:e.target.value}))}
+          className="w-full h-full bg-gray-800 p-4 rounded-lg resize-none outline-none focus:ring-2 focus:ring-blue-500"
+        />
+      </form>
+    </div>
+  </div>
+</div>
+
     
 
 );}
