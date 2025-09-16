@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { noteBook } from "../Data/NoteBookData";
+import { TrashCan } from "@carbon/icons-react";
+import { IconButton } from "@carbon/react";
 
 type NoteBook ={
   id:number,
@@ -29,32 +31,30 @@ export default function Note(){
     
     useEffect(()=>{
      fetchNotes();
-    },[])
+    },[]);
 
     const [newNoteData,setNewNoteData]=useState({
             id: 0 , 
             title: "" , 
             content : "",
-    })
+    });
 
 
     function handleAddNote(){
   
-        if (newNoteData.title==""){
+        if (newNoteData.title=="" || newNoteData.content==""){
              const d = confirm("You didn't add a title. default title will be added as the title, Are you sure?");
             if(!d){
-                return null
+                return null;
             }
         }
-
-
 
       const noteTitle =  notes.find((note)=>note.title ==newNoteData.title);
       
       if(noteTitle){
          const d = confirm("You can't add a exisiting title. default title will be added as the title, Are you sure?");
             if(!d){
-                return null
+                return null;
             }   
       }
 
@@ -86,6 +86,10 @@ export default function Note(){
 
     }
 
+    function handleDeleteNote(id){
+      if(id)
+    }
+
     function handleLoadNote(noteId){
         if(newNoteData.content){
             const d = confirm("The Unsaved works will be lost , Are you sure?");
@@ -102,8 +106,8 @@ export default function Note(){
 
     return(
     <div className="h-screen p-6 bg-black text-gray-200 font-sans">
-  <h1 className="text-3xl  mb-4">Note-Book</h1>
-  <div className="flex space-x-4 h-[max(85%,400px)] bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
+    <h1 className="text-3xl  mb-4">Note-Book</h1>
+    <div className="flex space-x-4 h-[max(85%,400px)] bg-gray-900 shadow-lg rounded-2xl overflow-hidden">
     
     {/* Sidebar */}
     <div className="w-1/3 border-r border-gray-700 flex-none flex flex-col">
@@ -115,9 +119,10 @@ export default function Note(){
           <li key={note.id}>
             <button
               onClick={() => handleLoadNote(note.id)}
-              className="w-full text-left px-4 py-2 hover:bg-gray-800 rounded-lg transition-colors"
+              className="w-full flex justify-between text-left px-4 py-2 hover:bg-gray-800 rounded-lg transition-colors"
             >
               {note.title}
+              <TrashCan  onClick={()=>{handleDeleteNote(note.id)}}/>
             </button>
           </li>
         ))}
@@ -155,7 +160,5 @@ export default function Note(){
     </div>
   </div>
 </div>
-
-    
 
 );}
